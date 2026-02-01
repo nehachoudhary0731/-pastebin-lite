@@ -1,0 +1,75 @@
+/* Additional custom styles for Pastebin Lite */
+
+/* Custom scrollbar for paste content */
+.paste-content {
+    max-height: 70vh;
+    overflow-y: auto;
+    line-height: 1.6;
+    font-size: 14px;
+}
+
+/* Custom scrollbar styling */
+.paste-content::-webkit-scrollbar {
+    width: 8px;
+}
+
+.paste-content::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 4px;
+}
+
+.paste-content::-webkit-scrollbar-thumb {
+    background: #888;
+    border-radius: 4px;
+}
+
+.paste-content::-webkit-scrollbar-thumb:hover {
+    background: #555;
+}
+
+/* Animation for success feedback */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.alert-success {
+    animation: fadeIn 0.3s ease-out;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .container {
+        padding-left: 15px;
+        padding-right: 15px;
+    }
+    
+    .paste-content {
+        font-size: 13px;
+        max-height: 60vh;
+    }
+    
+    .d-flex.gap-2 {
+        flex-wrap: wrap;
+    }
+    
+    .d-flex.gap-2 .btn {
+        flex: 1;
+        min-width: 120px;
+        margin-bottom: 5px;
+    }
+}
+
+/* Print styles */
+@media print {
+    .btn, .badge, footer {
+        display: none !important;
+    }
+    
+    .paste-content {
+        max-height: none;
+        border: none;
+        background: none;
+        padding: 0;
+    }
+}

@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create New Paste - Pastebin Lite</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <style>
+        body { padding-top: 20px; background-color: #f8f9fa; }
+        .container { max-width: 800px; }
+        .card { border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .paste-content { 
+            font-family: 'Courier New', monospace; 
+            white-space: pre-wrap; 
+            word-break: break-word;
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 5px;
+            border: 1px solid #dee2e6;
+        }
+        .badge { font-size: 0.8em; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="mb-4">
+            <h1 class="text-center">
+                <i class="bi bi-clipboard"></i> Pastebin Lite
+            </h1>
+            <p class="text-center text-muted">Simple, private text sharing</p>
+        </header>
+        
+        <main>
+            <div class="card p-4 mb-4">
+                <h2 class="mb-3"><i class="bi bi-plus-circle"></i> Create New Paste</h2>
+                
+                <form id="pasteForm" novalidate>
+                    <div class="mb-3">
+                        <label for="content" class="form-label">Content <span class="text-danger">*</span></label>
+                        <textarea 
+                            class="form-control" 
+                            id="content" 
+                            name="content" 
+                            rows="12" 
+                            placeholder="Paste your text here..." 
+                            required
+                            maxlength="100000"
+                        ></textarea>
+                        <div class="d-flex justify-content-between">
+                            <div class="form-text">Maximum 100,000 characters</div>
+                            <div class="form-text" id="charCount">0 characters</div>
+                        </div>
+                        <div class="invalid-feedback">Please enter some content.</div>
+                    </div>
+                    
+                    <div class="row mb-4">
+                        <div class="col-md-6 mb-3 mb-md-0">
+                            <label for="ttl_seconds" class="form-label">
+                                <i class="bi bi-clock"></i> Expire After
+                            </label>
+                            <div class="input-group">
+                                <input 
+                                    type="number" 
+                                    class="form-control" 
+                                    id="ttl_seconds" 
+                                    name="ttl_seconds" 
+                                    min="1"
+                                    placeholder="Seconds"
+                                >
+                                <select class="form-select" id="ttl_unit" style="max-width: 120px;">
+                                    <option value="seconds">Seconds</option>
+                                    <option value="minutes">Minutes</option>
+                                    <option value="hours">Hours</option>
+                                    <option value="days">Days</option>
+                                </select>
+                            </div>
+                            <div class="form-text">Leave empty for no expiration</div>
+                            <div class="form-text text-info" id="ttl_human"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="max_views" class="form-label">
+                                <i class="bi bi-eye"></i> Maximum Views
+                            </label>
+                            <input 
+                                type="number" 
+                                class="form-control" 
+                                id="max_views" 
+                                name="max_views" 
+                                min="1"
+                                placeholder="Optional"
+                            >
+                            <div class="form-text">Paste expires after reaching this limit</div>
+                            <div class="form-text">Leave empty for unlimited views</div>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-warning" role="alert">
+                        <i class="bi bi-exclamation-triangle"></i>
+                        <strong>Note:</strong> Once created, pastes cannot be edited or deleted manually.
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
+                            <i class="bi bi-send"></i> Create Paste
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" onclick="resetForm()">
+                            <i class="bi bi-arrow-clockwise"></i> Reset Form
+                        </button>
+                    </div>
+                </form>
+            </div>
+            
+            <!-- Success Result Card (Hidden by default) -->
+            <div id="result" class="card p-4" style="display: none;">
+                <div class="text-center mb-4">
+                    <div class="display-1 text-success mb-3">
+                        <i class="bi bi-check-circle-fill"></i>
+                    </div>
+                    <h3 class="text-success">Paste Created Successfully!</h3>
+                    <p class="text-muted">Your paste is now live and accessible via the URL below.</p>
+                </div>
+                
+                <div class="mb-4">
+                    <label class="form-label fw-bold">Share this URL:</label>
+                    <div class="input-group input-group-lg">
+                        <input type="text" class="form-control form-control-lg" id="pasteUrl" readonly>
+                        <button class="btn btn-outline-secondary" type="button" id="copyUrlBtn">
+                            <i class="bi bi-clipboard"></i> Copy
+                        </button>
+                        <button class="btn btn-outline-info" type="button" id="qrCodeBtn">
+                            <i class="bi bi-qr-code"></i> QR
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <div class="card border-primary">
+                            <div class="card-body">
+                                <h6><i class="bi bi-clock"></i> Expiration</h6>
+                                <p id="expiryInfo" class="mb-0">No expiration set</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card border-info">
+                            <div class="card-body">
+                                <h6><i class="bi bi-eye"></i> View Limit</h6>
+                                <p id="viewsInfo" class="mb-0">Unlimited views</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> 
+                    <strong>Important:</strong> Bookmark this page if you need to access it later. The URL cannot be recovered if lost.
+                </div>
+                
+                <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+                    <a href="#" id="viewPasteLink" class="btn btn-success" target="_blank">
+                        <i class="bi bi-eye-fill"></i> View Paste
+                    </a>
+                    <button class="btn btn-outline-primary" onclick="createAnother()">
+                        <i class="bi bi-plus-circle"></i> Create Another
+                    </button>
+                    <a href="/" class="btn btn-outline-secondary">
+                        <i class="bi bi-house"></i> Home
+                    </a>
+                </div>
+            </div>
+            
+            <!-- QR Code Modal -->
+            <div class="modal fade" id="qrModal" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered modal-sm">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title"><i class="bi bi-qr-code"></i> QR Code</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body text-center">
+                            <div id="qrcode" class="mb-3"></div>
+                            <p class="text-muted small">Scan to open on mobile device</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Error Alert (Hidden by default) -->
+            <div class="alert alert-danger alert-dismissible fade mt-3" id="errorAlert" role="alert" style="display: none;">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <strong>Error:</strong> <span id="errorMessage"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        </main>
+        
+        <footer class="mt-5 pt-4 border-top text-center text-muted">
+            <p>Pastebin Lite &copy; <%= new Date().getFullYear() %></p>
+            <small>Pastes auto-expire based on time or view limits</small>
+        </footer>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // Initialize when DOM is loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            // Auto-focus on content textarea
+            const contentTextarea = document.getElementById('content');
+            if (contentTextarea) {
+                contentTextarea.focus();
+                
+                // Character counter
+                contentTextarea.addEventListener('input', function() {
+                    const charCount = this.value.length;
+                    document.getElementById('charCount').textContent = `${charCount.toLocaleString()} characters`;
+                    
+                    if (charCount > 100000) {
+                        document.getElementById('charCount').classList.add('text-danger', 'fw-bold');
+                    } else {
+                        document.getElementById('charCount').classList.remove('text-danger', 'fw-bold');
+                    }
+                });
+                
+                // Trigger initial count
+                contentTextarea.dispatchEvent(new Event('input'));
+            }
+            
+            // TTL unit converter
+            const ttlInput = document.getElementById('ttl_seconds');
+            const ttlUnit = document.getElementById('ttl_unit');
+            const ttlHuman = document.getElementById('ttl_human');
+            
+            function updateTtlHumanReadable() {
+                const value = parseInt(ttlInput.value);
+                const unit = ttlUnit.value;
+                
+                if (!value || value < 1) {
+                    ttlHuman.textContent = '';
+                    return;
+                }
+                
+                let seconds = value;
+                switch(unit) {
+                    case 'minutes': seconds = value * 60; break;
+                    case 'hours': seconds = value * 3600; break;
+                    case 'days': seconds = value * 86400; break;
+                }
+                
+                // Calculate human readable time
+                const days = Math.floor(seconds / 86400);
+                const hours = Math.floor((seconds % 86400) / 3600);
+                const minutes = Math.floor((seconds % 3600) / 60);
+                const secs = seconds % 60;
+                
+                let human = '';
+                if (days > 0) human += `${days} day${days > 1 ? 's' : ''} `;
+                if (hours > 0) human += `${hours} hour${hours > 1 ? 's' : ''} `;
+                if (minutes > 0) human += `${minutes} minute${minutes > 1 ? 's' : ''} `;
+                if (secs > 0 && days === 0 && hours === 0) human += `${secs} second${secs > 1 ? 's' : ''}`;
+                
+                ttlHuman.textContent = `≈ ${human.trim()}`;
+            }
+            
+            if (ttlInput && ttlUnit && ttlHuman) {
+                ttlInput.addEventListener('input', updateTtlHumanReadable);
+                ttlUnit.addEventListener('change', updateTtlHumanReadable);
+            }
+            
+            // Form submission
+            const pasteForm = document.getElementById('pasteForm');
+            if (pasteForm) {
+                pasteForm.addEventListener('submit', async function(e) {
+                    e.preventDefault();
+                    
+                    if (!validateForm()) {
+                        return;
+                    }
+                    
+                    const submitBtn = document.getElementById('submitBtn');
+                    const originalText = submitBtn.innerHTML;
+                    
+                    // Show loading state
+                    submitBtn.disabled = true;
+                    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Creating...';
+                    
+                    // Hide any existing error
+                    hideError();
+                    
+                    // Prepare form data
+                    let ttlSeconds = document.getElementById('ttl_seconds').value;
+                    const ttlUnit = document.getElementById('ttl_unit').value;
+                    
+                    // Convert to seconds based on unit
+                    if (ttlSeconds) {
+                        ttlSeconds = parseInt(ttlSeconds);
+                        switch(ttlUnit) {
+                            case 'minutes': ttlSeconds *= 60; break;
+                            case 'hours': ttlSeconds *= 3600; break;
+                            case 'days': ttlSeconds *= 86400; break;
+                        }
+                    }
+                    
+                    const formData = {
+                        content: document.getElementById('content').value.trim(),
+                        ttl_seconds: ttlSeconds || null,
+                        max_views: document.getElementById('max_views').value || null
+                    };
+                    
+                    // Clean up null values
+                    if (!formData.ttl_seconds) delete formData.ttl_seconds;
+                    if (!formData.max_views) delete formData.max_views;
+                    
+                    try {
+                        const response = await fetch('/api/pastes', {
+                            method: 'POST',
+                            headers: { 
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json'
+                            },
+                            body: JSON.stringify(formData)
+                        });
+                        
+                        const data = await response.json();
+                        
+                        if (response.ok) {
+                            // Show success
+                            showSuccess(data, formData);
+                        } else {
+                            // Show error
+                            showError(data.error || data.details || 'Failed to create paste');
+                            submitBtn.disabled = false;
+                            submitBtn.innerHTML = originalText;
+                        }
+                    } catch (error) {
+                        showError('Network error. Please check your connection.');
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = originalText;
+                    }
+                });
+            }
+            
+            // Copy URL button
+            const copyUrlBtn = document.getElementById('copyUrlBtn');
+            if (copyUrlBtn) {
+                copyUrlBtn.addEventListener('click', function() {
+                    const urlInput = document.getElementById('pasteUrl');
+                    if (urlInput) {
+                        urlInput.select();
+                        urlInput.setSelectionRange(0, 99999); // For mobile
+                        
+                        try {
+                            navigator.clipboard.writeText(urlInput.value);
+                            
+                            // Show feedback
+                            const originalText = this.innerHTML;
+                            this.innerHTML = '<i class="bi bi-check-circle"></i> Copied!';
+                            this.classList.remove('btn-outline-secondary');
+                            this.classList.add('btn-success');
+                            
+                            setTimeout(() => {
+                                this.innerHTML = originalText;
+                                this.classList.remove('btn-success');
+                                this.classList.add('btn-outline-secondary');
+                            }, 2000);
+                        } catch (err) {
+                            // Fallback for older browsers
+                            document.execCommand('copy');
+                            alert('URL copied to clipboard!');
+                        }
+                    }
+                });
+            }
+            
+            // QR Code button
+            const qrCodeBtn = document.getElementById('qrCodeBtn');
+            if (qrCodeBtn) {
+                qrCodeBtn.addEventListener('click', function() {
+                    const pasteUrl = document.getElementById('pasteUrl');
+                    if (pasteUrl && pasteUrl.value) {
+                        // Generate QR code using a simple API
+                        const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(pasteUrl.value)}`;
+                        
+                        const qrcodeElement = document.getElementById('qrcode');
+                        if (qrcodeElement) {
+                            qrcodeElement.innerHTML = `
+                                <img src="${qrCodeUrl}" alt="QR Code" class="img-fluid">
+                            `;
+                        }
+                        
+                        // Show modal
+                        const qrModal = new bootstrap.Modal(document.getElementById('qrModal'));
+                        qrModal.show();
+                    }
+                });
+            }
+        });
+        
+        // Form validation
+        function validateForm() {
+            const content = document.getElementById('content').value.trim();
+            const ttlSeconds = document.getElementById('ttl_seconds').value;
+            const maxViews = document.getElementById('max_views').value;
+            
+            // Validate content
+            if (!content) {
+                showError('Content is required');
+                document.getElementById('content').focus();
+                return false;
+            }
+            
+            if (content.length > 100000) {
+                showError('Content is too long (maximum 100,000 characters)');
+                return false;
+            }
+            
+            // Validate TTL
+            if (ttlSeconds) {
+                const ttl = parseInt(ttlSeconds);
+                if (isNaN(ttl) || ttl < 1) {
+                    showError('Expiration time must be a positive number');
+                    return false;
+                }
+            }
+            
+            // Validate max views
+            if (maxViews) {
+                const views = parseInt(maxViews);
+                if (isNaN(views) || views < 1) {
+                    showError('Maximum views must be a positive number');
+                    return false;
+                }
+            }
+            
+            return true;
+        }
+        
+        // Show success result
+        function showSuccess(data, formData) {
+            // Hide form, show result
+            const form = document.getElementById('pasteForm');
+            const result = document.getElementById('result');
+            
+            if (form) form.style.display = 'none';
+            if (result) result.style.display = 'block';
+            
+            // Set URL
+            const urlInput = document.getElementById('pasteUrl');
+            if (urlInput && data.url) {
+                urlInput.value = data.url;
+            }
+            
+            // Set view paste link
+            const viewLink = document.getElementById('viewPasteLink');
+            if (viewLink && data.url) {
+                viewLink.href = data.url;
+            }
+            
+            // Update info cards
+            if (formData.ttl_seconds) {
+                const days = Math.floor(formData.ttl_seconds / 86400);
+                const hours = Math.floor((formData.ttl_seconds % 86400) / 3600);
+                const minutes = Math.floor((formData.ttl_seconds % 3600) / 60);
+                
+                let expiryText = 'Expires in: ';
+                if (days > 0) expiryText += `${days} day${days > 1 ? 's' : ''} `;
+                if (hours > 0) expiryText += `${hours} hour${hours > 1 ? 's' : ''} `;
+                if (minutes > 0 && days === 0) expiryText += `${minutes} minute${minutes > 1 ? 's' : ''}`;
+                
+                const expiryInfo = document.getElementById('expiryInfo');
+                if (expiryInfo) {
+                    expiryInfo.textContent = expiryText.trim();
+                }
+            }
+            
+            if (formData.max_views) {
+                const viewsInfo = document.getElementById('viewsInfo');
+                if (viewsInfo) {
+                    viewsInfo.textContent = `Maximum ${formData.max_views} view${formData.max_views > 1 ? 's' : ''}`;
+                }
+            }
+            
+            // Scroll to result
+            if (result) {
+                result.scrollIntoView({ behavior: 'smooth' });
+            }
+            
+            // Auto-copy URL option
+            setTimeout(() => {
+                if (urlInput && urlInput.value && confirm('Copy URL to clipboard automatically?')) {
+                    urlInput.select();
+                    navigator.clipboard.writeText(urlInput.value);
+                    alert('URL copied to clipboard!');
+                }
+            }, 500);
+        }
+        
+        // Show error message
+        function showError(message) {
+            const errorAlert = document.getElementById('errorAlert');
+            const errorMessage = document.getElementById('errorMessage');
+            
+            if (errorAlert && errorMessage) {
+                errorMessage.textContent = message;
+                errorAlert.style.display = 'block';
+                errorAlert.classList.add('show');
+                
+                // Scroll to error
+                errorAlert.scrollIntoView({ behavior: 'smooth' });
+                
+                // Auto-hide after 10 seconds
+                setTimeout(() => {
+                    hideError();
+                }, 10000);
+            } else {
+                alert(message);
+            }
+        }
+        
+        // Hide error message
+        function hideError() {
+            const errorAlert = document.getElementById('errorAlert');
+            if (errorAlert) {
+                errorAlert.classList.remove('show');
+                setTimeout(() => {
+                    errorAlert.style.display = 'none';
+                }, 300);
+            }
+        }
+        
+        // Reset form
+        function resetForm() {
+            if (confirm('Are you sure you want to reset the form? All entered data will be lost.')) {
+                const form = document.getElementById('pasteForm');
+                const charCount = document.getElementById('charCount');
+                const ttlHuman = document.getElementById('ttl_human');
+                const content = document.getElementById('content');
+                
+                if (form) form.reset();
+                if (charCount) charCount.textContent = '0 characters';
+                if (ttlHuman) ttlHuman.textContent = '';
+                if (content) content.focus();
+                
+                hideError();
+            }
+        }
+        
+        // Create another paste
+        function createAnother() {
+            const result = document.getElementById('result');
+            const form = document.getElementById('pasteForm');
+            const charCount = document.getElementById('charCount');
+            const ttlHuman = document.getElementById('ttl_human');
+            const content = document.getElementById('content');
+            
+            if (result) result.style.display = 'none';
+            if (form) {
+                form.style.display = 'block';
+                form.reset();
+            }
+            if (charCount) charCount.textContent = '0 characters';
+            if (ttlHuman) ttlHuman.textContent = '';
+            if (content) content.focus();
+            
+            hideError();
+            
+            // Scroll to form
+            if (form) {
+                form.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+    </script>
+</body>
+</html>

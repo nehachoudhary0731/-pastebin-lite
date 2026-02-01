@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= typeof title !== 'undefined' ? title + ' - Pastebin Lite' : 'Pastebin Lite' %></title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <style>
+        body { padding-top: 20px; background-color: #f8f9fa; }
+        .container { max-width: 800px; }
+        .card { border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .paste-content { 
+            font-family: 'Courier New', monospace; 
+            white-space: pre-wrap; 
+            word-break: break-word;
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 5px;
+            border: 1px solid #dee2e6;
+        }
+        .badge { font-size: 0.8em; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="mb-4">
+            <h1 class="text-center">
+                <i class="bi bi-clipboard"></i> Pastebin Lite
+            </h1>
+            <p class="text-center text-muted">Simple, private text sharing</p>
+        </header>
+        
+        <main>
+            <% if (typeof body !== 'undefined') { %>
+                <%- body %>
+            <% } else if (typeof content !== 'undefined') { %>
+                <%- content %>
+            <% } else { %>
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    Content could not be loaded.
+                </div>
+            <% } %>
+        </main>
+        
+        <footer class="mt-5 pt-4 border-top text-center text-muted">
+            <p>Pastebin Lite &copy; <%= new Date().getFullYear() %></p>
+            <small>Pastes auto-expire based on time or view limits</small>
+        </footer>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
